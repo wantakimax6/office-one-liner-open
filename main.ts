@@ -28,8 +28,10 @@
 // unchanged, rejects control characters, Unicode line/paragraph
 // separators and invisible format characters, and the program reads
 // the written file back to confirm it is byte-identical to the
-// validated line before reporting success. The joke line itself is
-// untouched.
+// validated line before reporting success — and then re-validates the
+// text it read back through the same checks, so what the judge reads
+// is checked, not just what the constant holds. The joke line itself
+// is untouched.
 
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -147,6 +149,12 @@ async function main(): Promise<void> {
       `File ${outputPath} does not match the validated joke after writing.`,
     );
   }
+  // Defence in depth: the text that reaches the judge is the file's
+  // content, not the constant, so validate what was actually read back
+  // through the same checks. A filesystem or encoding quirk that
+  // altered the line would be caught here even if the byte comparison
+  // above somehow passed on a different platform.
+  checkLine(written);
   console.log(`Wrote ${[...JOKE].length} characters to ${outputPath}`);
 }
 
